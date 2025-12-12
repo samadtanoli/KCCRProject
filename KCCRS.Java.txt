@@ -1,0 +1,254 @@
+import java.util.*;
+
+class Complaint {
+    String id, name, type;
+    int severity;     // 1 Critical, 2 High, 3 Medium, 4 Low
+
+    Complaint(String id, String name, String type, int severity) {
+        this.id = id;
+        this.name = name;
+        this.type = type;
+        this.severity = severity;
+    }
+
+    public String toString() {
+        return id + " | " + name + " | " + type + " | Sev:" + severity;
+    }
+}
+
+// ------------------ SIMPLE LINKED LIST (Records) ------------------
+class Node {
+    Complaint data;
+    Node next;
+    Node(Complaint c) { data = c; }
+}
+
+class SimpleLinkedList {
+    Node head;
+
+    void add(Complaint c) {
+        Node n = new Node(c);
+        n.next = head;
+        head = n;
+    }
+
+    Complaint search(String id) {
+        Node t = head;
+        while (t != null) {
+            if (t.data.id.equals(id)) return t.data;
+            t = t.next;
+        }
+        return null;
+    }
+
+    void show() {
+        Node t = head;
+        while (t != null) {
+            System.out.println(t.data);
+            t = t.next;
+        }
+    }
+
+    Complaint[] toArray() {
+        ArrayList<Complaint> list = new ArrayList<>();
+        Node t = head;
+        while (t != null) { list.add(t.data); t = t.next; }
+        return list.toArray(new Complaint[0]);
+    }
+}
+
+// ------------------ SIMPLE HASHING (Duplicate Check) ------------------
+class SimpleHash {
+    Complaint[] table = new Complaint[10];
+
+    int hash(String id) {
+        int h = 0;
+        for (char c : id.toCharArray()) h += c;
+        return h % 10;
+    }
+
+    boolean exists(String id) {
+        int i = hash(id);
+        return table[i] != null && table[i].id.equals(id);
+    }
+
+    void put(Complaint c) {
+        int i = hash(c.id);
+        table[i] = c;
+    }
+}
+
+// ------------------ SIMPLE QUEUE (FIFO) ------------------
+class SimpleQueue {
+    String[] arr = new String[20];
+    int f = 0, r = -1, size = 0;
+
+    void add(String id) {
+        if (size == 20) return;
+        arr[++r] = id; size++;
+    }
+
+    String remove() {
+        if (size == 0) return null;
+        String x = arr[f++];
+        size--;
+        return x;
+    }
+
+    void show() {
+        for (int i = f; i <= r; i++) System.out.println(arr[i]);
+    }
+}
+
+// ------------------ SIMPLE STACK (Undo) ------------------
+class SimpleStack {
+    Complaint[] arr = new Complaint[20];
+    int top = -1;
+
+    void push(Complaint c) { arr[++top] = c; }
+    Complaint pop() { if (top==-1) return null; return arr[top--]; }
+
+    void showReverse() {
+        showRec(top);
+    }
+
+    void showRec(int i) {
+        if (i < 0) return;
+        System.out.println(arr[i]);
+        showRec(i - 1);
+    }
+}
+
+// ------------------ SIMPLE PRIORITY (HEAP CONCEPT) ------------------
+class SimplePriority {
+    Complaint[] arr = new Complaint[20];
+    int size = 0;
+
+    void push(Complaint c) {
+        arr[size++] = c;
+    }
+
+    Complaint popHighest() {
+        if (size == 0) return null;
+
+        int pos = 0;
+        for (int i = 1; i < size; i++) {
+            if (arr[i].severity < arr[pos].severity) pos = i;
+        }
+
+        Complaint best = arr[pos];
+        arr[pos] = arr[size - 1];
+        size--;
+        return best;
+    }
+
+    void show() {
+        for (int i = 0; i < size; i++) System.out.println(arr[i]);
+    }
+}
+
+// ------------------ MAIN PROGRAM ------------------
+public class KCCRS {
+
+    static Scanner sc = new Scanner(System.in);
+    static SimpleLinkedList list = new SimpleLinkedList();
+    static SimpleHash hash = new SimpleHash();
+    static SimpleQueue queue = new SimpleQueue();
+    static SimpleStack undo = new SimpleStack();
+    static SimplePriority pr = new SimplePriority();
+
+    public static void main(String[] args) {
+
+        while (true) {
+            System.out.println("\n1 Add Complaint");
+            System.out.println("2 Search Complaint");
+            System.out.println("3 Show All");
+            System.out.println("4 Add to Priority");
+            System.out.println("5 Serve Highest Priority");
+            System.out.println("6 Queue Add");
+            System.out.println("7 Queue Serve");
+            System.out.println("8 Sort by Severity");
+            System.out.println("9 Undo Last Add");
+            System.out.println("10 Show Undo Stack (Reverse)");
+            System.out.println("0 Exit");
+            System.out.print("Choice: ");
+
+            int ch = sc.nextInt(); sc.nextLine();
+
+            if (ch == 1) addComplaint();
+            else if (ch == 2) search();
+            else if (ch == 3) list.show();
+            else if (ch == 4) addToPriority();
+            else if (ch == 5) servePriority();
+            else if (ch == 6) queueAdd();
+            else if (ch == 7) queueServe();
+            else if (ch == 8) sortSeverity();
+            else if (ch == 9) undoLast();
+            else if (ch == 10) undo.showReverse();
+            else if (ch == 0) break;
+        }
+    }
+
+    static void addComplaint() {
+        System.out.print("ID: "); String id = sc.nextLine();
+
+        if (hash.exists(id)) {
+            System.out.println("Duplicate!"); return;
+        }
+
+        System.out.print("Name: "); String n = sc.nextLine();
+        System.out.print("Type: "); String t = sc.nextLine();
+        System.out.print("Severity (1-4): "); int s = sc.nextInt(); sc.nextLine();
+
+        Complaint c = new Complaint(id, n, t, s);
+        list.add(c);
+        hash.put(c);
+        undo.push(c);
+
+        System.out.println("Added.");
+    }
+
+    static void search() {
+        System.out.print("Enter ID: ");
+        Complaint c = list.search(sc.nextLine());
+        System.out.println(c == null ? "Not found" : c);
+    }
+
+    static void addToPriority() {
+        System.out.print("ID: ");
+        Complaint c = list.search(sc.nextLine());
+        if (c != null) pr.push(c);
+    }
+
+    static void servePriority() {
+        Complaint c = pr.popHighest();
+        System.out.println(c == null ? "None" : "Serving: " + c);
+    }
+
+    static void queueAdd() {
+        System.out.print("ID: "); String id = sc.nextLine();
+        queue.add(id);
+    }
+
+    static void queueServe() {
+        String x = queue.remove();
+        System.out.println(x == null ? "Empty" : "Processing ID: " + x);
+    }
+
+    static void sortSeverity() {
+        Complaint[] arr = list.toArray();
+        for (int i = 0; i < arr.length - 1; i++) {
+            for (int j = 0; j < arr.length - 1 - i; j++) {
+                if (arr[j].severity > arr[j + 1].severity) {
+                    Complaint temp = arr[j]; arr[j] = arr[j+1]; arr[j+1] = temp;
+                }
+            }
+        }
+        for (Complaint c : arr) System.out.println(c);
+    }
+
+    static void undoLast() {
+        Complaint c = undo.pop();
+        System.out.println(c == null ? "Nothing to undo" : "Undo: " + c);
+    }
+}
